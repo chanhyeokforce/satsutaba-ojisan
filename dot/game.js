@@ -77,12 +77,27 @@ function bill(x,y,k,stack,z){
  const dark=['#235987','#703480','#237158','#991a39'][z]
  c.save();c.translate(x,y);c.scale(k,k)
  if(stack){
-  // ガラス抜きのガラス板と同じく、廊下を塞ぐ「面」として正面を向いて立つ札束の壁
+  // ガラス質感：面を半透明にし、奥に並ぶ面が透けて重なるようにする（手前ほど濃く、奥ほど透明に）
+  const a=.27+.31*k, da=Math.min(1,a+.38)
+  c.globalAlpha=Math.min(1,a+.5)
   box(-164,-204,328,408,ink,10)
+  c.globalAlpha=a
   box(-156,-196,312,392,z===3?grad(-196,392,'#ffa209','#fff8bd','#ffb916'):color,6)
   box(-146,-186,292,372,dark,4)
   box(-138,-178,276,356,z===3?grad(-178,356,'#ffb916','#fff8bd','#ffa209'):color,3)
-  // 中央の肖像オーバルと左右の¥オーバル（紙幣の「顔」）
+  // ガラスのツヤ：斜めに走る光の帯＋上から下への反射グラデーション
+  c.save();c.beginPath();c.roundRect(-138,-178,276,356,3);c.clip()
+  let sg=c.createLinearGradient(-160,-190,170,190)
+  sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.32,'rgba(255,255,255,.13)')
+  sg.addColorStop(.46,'rgba(255,255,255,.34)');sg.addColorStop(.58,'rgba(255,255,255,.13)')
+  sg.addColorStop(.72,'rgba(255,255,255,.20)');sg.addColorStop(1,'rgba(255,255,255,0)')
+  c.globalAlpha=1;c.fillStyle=sg;c.fillRect(-160,-200,330,400)
+  let vg=c.createLinearGradient(0,-178,0,178)
+  vg.addColorStop(0,'rgba(255,255,255,.20)');vg.addColorStop(.25,'rgba(255,255,255,0)');vg.addColorStop(1,'rgba(0,20,40,.14)')
+  c.fillStyle=vg;c.fillRect(-138,-178,276,356)
+  c.restore()
+  // 中央の肖像オーバルと左右の¥オーバル（絵柄は透けても判別できる濃さを保つ）
+  c.globalAlpha=da
   oval(0,-52,52,66,dark);oval(0,-52,44,58,color)
   label(z===3?'★':'¥',0,-51,44,dark)
   for(let s of [-1,1]){
@@ -95,7 +110,14 @@ function bill(x,y,k,stack,z){
   box(-138,8,276,52,'#f7f2e4',3)
   box(-138,8,276,7,dark);box(-138,53,276,7,dark)
   label(name,0,35,34,ink)
+  // ガラスの縁の光（輪郭のリムライト＋上端と左端のハイライト）。重なった面の輪郭が1枚ずつ読めるように
+  c.globalAlpha=.6
+  c.strokeStyle='rgba(220,245,255,.85)';c.lineWidth=3
+  c.beginPath();c.roundRect(-156,-196,312,392,6);c.stroke()
+  line(-156,-196,156,-196,'rgba(255,255,255,.85)',5)
+  line(-156,-196,-156,196,'rgba(255,255,255,.5)',4)
   // 立っている束の底面（厚み）
+  c.globalAlpha=da
   box(-156,164,312,32,dark,4)
   for(let i=171;i<192;i+=6)box(-152,i,304,2,color)
   if(z===3)for(let s of [-1,1]){label('✦',s*148,-188,34,'white',3);label('✦',s*148,148,30,'white',3)}
@@ -174,7 +196,15 @@ function draw(){
  }else{
  man(550+Math.max(0,1-pos)*(40+pull*130),.82)
  for(let p of particles){
- c.save();c.translate(p.x,p.y);c.rotate(p.v*p.life*.012);bill(0,0,.16*p.life,false,p.zone);c.restore()
+ c.save();c.translate(p.x,p.y);c.rotate(p.v*p.life*.012)
+ if(p.shard){
+  // ガラスの破片：半透明の水色ポリゴン＋白い縁でキラッと光らせる
+  c.globalAlpha=Math.max(0,p.life)
+  c.beginPath();c.moveTo(0,-p.s);c.lineTo(p.s*.8,p.s*.6);c.lineTo(-p.s*.7,p.s*.5);c.closePath()
+  c.fillStyle='rgba(185,238,255,.5)';c.fill()
+  c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=2;c.stroke()
+ }else bill(0,0,.16*p.life,false,p.zone)
+ c.restore()
  }
  const zone=zones[zoneAt(Math.min(count,total-1))]
  label(count+'束 ／ 全'+total+'束',225,87,34+flash*3,'white',8)
@@ -233,6 +263,7 @@ function step(dt){
  breakSound(zone,count)
  count++;flash=1
  for(let j=0;j<6;j++)particles.push({zone,x:225,y:490,v:(Math.random()-.5)*1300,w:-Math.random()*720,life:1})
+ for(let j=0;j<7;j++)particles.push({shard:1,x:225+(Math.random()-.5)*170,y:430+Math.random()*120,v:(Math.random()-.5)*1700,w:-Math.random()*900-100,life:1,s:7+Math.random()*13})
  }
  flash=Math.max(0,flash-dt*9)
  particles=particles.filter(p=>{

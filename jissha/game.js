@@ -54,7 +54,25 @@ function bill(x,y,k,stack,z){
  const billImg=bills[z]
  if(!billImg.naturalWidth)return
  let w=350*k,h=w*billImg.naturalHeight/billImg.naturalWidth
+ if(!stack){c.drawImage(billImg,x-w/2,y-h/2,w,h);return}
+ // ガラス質感：写真の札束の壁を半透明化し、奥に並ぶ面が透けて重なるようにする（手前ほど濃く、奥ほど透明に）
+ c.save();c.globalAlpha=.32+.34*k
  c.drawImage(billImg,x-w/2,y-h/2,w,h)
+ c.restore()
+ // ツヤ：斜めに走る光の帯＋反射グラデーションを面の範囲に重ねる
+ c.save();c.beginPath();c.rect(x-w/2,y-h/2,w,h);c.clip()
+ let sg=c.createLinearGradient(x-w/2,y-h/2,x+w/2,y+h/2)
+ sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.34,'rgba(255,255,255,.10)')
+ sg.addColorStop(.47,'rgba(255,255,255,.30)');sg.addColorStop(.59,'rgba(255,255,255,.10)')
+ sg.addColorStop(.74,'rgba(255,255,255,.16)');sg.addColorStop(1,'rgba(255,255,255,0)')
+ c.fillStyle=sg;c.fillRect(x-w/2,y-h/2,w,h)
+ let vg=c.createLinearGradient(0,y-h/2,0,y+h/2)
+ vg.addColorStop(0,'rgba(255,255,255,.16)');vg.addColorStop(.3,'rgba(255,255,255,0)');vg.addColorStop(1,'rgba(0,10,30,.18)')
+ c.fillStyle=vg;c.fillRect(x-w/2,y-h/2,w,h)
+ c.restore()
+ // ガラスの縁の光
+ c.strokeStyle='rgba(160,225,255,.30)';c.lineWidth=7;c.strokeRect(x-w/2,y-h/2,w,h)
+ c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=3;c.strokeRect(x-w/2,y-h/2,w,h)
 }
 function man(y,k){
  let w=118*k,h=w*1807/579
@@ -100,7 +118,15 @@ function draw(){
  }else{
  man(550+Math.max(0,1-pos)*(40+pull*130),.82)
  for(let p of particles){
- c.save();c.translate(p.x,p.y);c.rotate(p.v*p.life*.012);bill(0,0,.16*p.life,false,p.zone);c.restore()
+ c.save();c.translate(p.x,p.y);c.rotate(p.v*p.life*.012)
+ if(p.shard){
+  // ガラスの破片：半透明の水色ポリゴン＋白い縁でキラッと光らせる
+  c.globalAlpha=Math.max(0,p.life)
+  c.beginPath();c.moveTo(0,-p.s);c.lineTo(p.s*.8,p.s*.6);c.lineTo(-p.s*.7,p.s*.5);c.closePath()
+  c.fillStyle='rgba(185,238,255,.5)';c.fill()
+  c.strokeStyle='rgba(255,255,255,.9)';c.lineWidth=2;c.stroke()
+ }else bill(0,0,.16*p.life,false,p.zone)
+ c.restore()
  }
  const zone=zones[zoneAt(Math.min(count,total-1))]
  label(count+'束 ／ 全'+total+'束',225,87,34+flash*3,'white',8)
@@ -159,6 +185,7 @@ function step(dt){
  breakSound(zone,count)
  count++;flash=1
  for(let j=0;j<6;j++)particles.push({zone,x:225,y:490,v:(Math.random()-.5)*1300,w:-Math.random()*720,life:1})
+ for(let j=0;j<7;j++)particles.push({shard:1,x:225+(Math.random()-.5)*170,y:430+Math.random()*120,v:(Math.random()-.5)*1700,w:-Math.random()*900-100,life:1,s:7+Math.random()*13})
  }
  flash=Math.max(0,flash-dt*9)
  particles=particles.filter(p=>{
