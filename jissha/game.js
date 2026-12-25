@@ -22,7 +22,7 @@ function grad(y,h,...colors){
  let g=c.createLinearGradient(0,y,0,y+h)
  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
 }
-let state='ready',pull=0,pos=0,targetDistance=0,count=0,flash=0,particles=[],pointer,start,ac,on=true
+let state='ready',pull=0,pos=0,count=0,flash=0,particles=[],pointer,start,ac,on=true
 let amount=0,run=null,time=0
 const saveKey='ojisan300j'
 let data={best:0,money:0,last:[]}
@@ -44,7 +44,7 @@ function corridor(){
  c.drawImage(bgImg,225-W/2,287-.552*H,W,H)
 }
 function lady(){
- if(pos<total-60)return
+ if(pos<total-200)return
  const {k,y}=approach(pos)
  let h=148*k, w=h*447/1150
  c.drawImage(ladyImg,225-w/2,y-h*.6,w,h)
@@ -55,7 +55,7 @@ function bill(x,y,k,stack,z){
  if(!billImg.naturalWidth)return
  let w=350*k,h=w*billImg.naturalHeight/billImg.naturalWidth
  if(!stack){c.drawImage(billImg,x-w/2,y-h/2,w,h);return}
- // ガラス質感：写真の札束の壁を半透明化し、奥に並ぶ面が透けて重なるようにする（手前ほど濃く、奥ほど透明に）
+ // ガラス質感：写真のお札を半透明化し、奥に並ぶ面が透けて重なるようにする（手前ほど濃く、奥ほど透明に）
  c.save();c.globalAlpha=.32+.34*k
  c.drawImage(billImg,x-w/2,y-h/2,w,h)
  c.restore()
@@ -106,7 +106,7 @@ function draw(){
  drawCourse(run,pos,time)
  if(state==='ready'){
  box(0,0,450,215,grad(0,215,'#140721','#320d38','#33072800'))
- label('🏆 BEST  '+data.best+'束  '+yen(data.money),198,38,19,gold,4)
+ label('🏆 BEST  '+data.best+'枚  '+yen(data.money),198,38,17,gold,4)
  c.save();c.translate(225,131);c.rotate(-.055);c.transform(1,0,-.13,1,0,0)
  for(let [t,y,size,col] of [['札束ブチ抜き！',-34,43,gold],['爆走おじさん',24,62,'white']]){
  label(t,0,y+6,size,'#ac124c',17);label(t,0,y,size,col,11)
@@ -127,16 +127,16 @@ function draw(){
  }
  drawRooms(run,time)
  const zone=zones[run.faces[run.passed]?.zone]
- label(count+'束 ／ 全'+total+'束',225,87,34+flash*3,'white',8)
- label(yen(amount),225,148,52,gold,9)
- if(zone)label('1束 '+yen(zone.value),225,202,23,zone.color,6)
+ label(count+'枚 ／ 全'+total.toLocaleString('ja-JP')+'枚',225,87,29+flash*2,'white',8)
+ label(yen(amount),225,148,46,gold,9)
+ if(zone)label('1枚 '+yen(zone.value),225,202,23,zone.color,6)
  }
 }
 function finish(){
  state='done'
  const stats=publish(run,count,amount)
- $('#miss').textContent='ミス '+stats.missed+'束'
- const best=count>data.best||amount>data.money, result=stats.arrived?'キャバ嬢に到着！':'あと'+(total-run.passed)+'束！'
+ $('#miss').textContent='ミス '+stats.missed+'枚'
+ const best=count>data.best||amount>data.money, result=stats.arrived?'キャバ嬢に到着！':'あと'+(total-run.passed)+'枚！'
  const rank=rankFor(amount)
  data.money=Math.max(amount,data.money)
  data.best=Math.max(count,data.best)
@@ -146,9 +146,9 @@ function finish(){
  $('h1').textContent=result;$('strong').textContent=count
  $('#money').textContent=yen(amount)
  $('#rank').textContent=rank
- $('p').textContent=(best?'自己ベスト更新！':'自己ベスト')+' '+data.best+'束 ／ '+yen(data.money)
- $('#bars').innerHTML=records.map((v,i)=>'<div class="row">'+['2回前','1回前','今回'][i]+'<i><b style="width:'+(v||0)/total*100+'%"></b></i>'+(v??'—')+'束</div>').join('')
- let msg=document.title+'　1発で'+count+'束／全300束　'+yen(amount)+'　ミス'+stats.missed+'束　「'+rank+'」　'+result
+ $('p').textContent=(best?'自己ベスト更新！':'自己ベスト')+' '+data.best+'枚 ／ '+yen(data.money)
+ $('#bars').innerHTML=records.map((v,i)=>'<div class="row">'+['2回前','1回前','今回'][i]+'<i><b style="width:'+(v||0)/total*100+'%"></b></i>'+(v??'—')+'枚</div>').join('')
+ let msg=document.title+'　1発で'+count+'枚／全10,000枚　'+yen(amount)+'　ミス'+stats.missed+'枚　「'+rank+'」　'+result
  $('a').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(msg)
  $('textarea').hidden=true;$('#copy').textContent='結果をコピー'
  $('#copy').onclick=async()=>{
@@ -172,28 +172,25 @@ canvas.onpointerup=e=>{
  if(pointer!==e.pointerId)return
  canvas.onpointermove(e);pointer=null
  if(pull<.03){pull=0;return}
- run=createCourse()
- targetDistance=Math.round(total*pull);state='fly';beep(140)
+ run=createCourse(pull)
+ state='fly';beep(140)
 }
 canvas.onlostpointercapture=e=>{if(pointer===e.pointerId){pointer=null;pull=0}}
 function step(dt){
  if(state==='stop'){time+=dt;return}
  if(state!=='fly')return
  time+=dt
- pos=Math.min(targetDistance,time*speed)
- if(pos===total)pos+=Math.min(1,(time-total/speed)*3)
- advance(run,pos,(zone,index,x)=>{
- amount+=zones[zone].value
- breakSound(zone,index)
- count++;flash=1
- for(let j=0;j<6;j++)particles.push({zone,x:225+x*.5,y:490,v:(Math.random()-.5)*1300,w:-Math.random()*720,life:1})
- for(let j=0;j<7;j++)particles.push({shard:1,x:225+x*.5+(Math.random()-.5)*170,y:430+Math.random()*120,v:(Math.random()-.5)*1700,w:-Math.random()*900-100,life:1,s:7+Math.random()*13})
+ pos=advance(run,time,(zone,index,x)=>{
+  amount+=zones[zone].value
+  count++;flash=1
+  run.effect={zone,index,x}
  })
+ emitBreak(run,time,particles)
  flash=Math.max(0,flash-dt*9)
  particles=particles.filter(p=>{
  p.x+=dt*p.v;p.y+=dt*p.w;p.w+=dt*1400;p.life-=dt*1.8;return p.life>0
  })
- if(pos>=total+1||pos===targetDistance&&pos<total){
+ if(pos>=total+1||run.energy<=0&&run.passed<total){
  state='stop';setTimeout(finish,550)
  }
 }

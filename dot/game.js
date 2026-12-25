@@ -20,7 +20,7 @@ function grad(y,h,...colors){
  let g=c.createLinearGradient(0,y,0,y+h)
  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
 }
-let state='ready',pull=0,pos=0,targetDistance=0,count=0,flash=0,particles=[],pointer,start,ac,on=true
+let state='ready',pull=0,pos=0,count=0,flash=0,particles=[],pointer,start,ac,on=true
 let amount=0,run=null,time=0
 const saveKey='ojisan300'
 let data={best:0,money:0,last:[]}
@@ -60,7 +60,7 @@ function corridor(){
  }
 }
 function lady(){
- if(pos<total-60)return
+ if(pos<total-200)return
  const {k,y}=approach(pos)
  c.save();c.translate(225,y);c.scale(k,k)
  oval(0,0,25,38,'#512432');oval(0,-9,17,19,'#ffcfad')
@@ -72,62 +72,37 @@ function lady(){
  box(-14,10,28,52,pink,10);label('♥',0,20,17,gold)
  label('♥',0,-49,24+2*Math.sin(performance.now()/220),pink,4);c.restore()
 }
-function bill(x,y,k,stack,z){
- const {color,name}=zones[z]
+function bill(x,y,k,glass,z){
+ const {color,value,name}=zones[z]
  const dark=['#235987','#703480','#237158','#991a39'][z]
  c.save();c.translate(x,y);c.scale(k,k)
- if(stack){
-  // ガラス質感：面を半透明にし、奥に並ぶ面が透けて重なるようにする（手前ほど濃く、奥ほど透明に）
-  const a=.27+.31*k, da=Math.min(1,a+.38)
-  c.globalAlpha=Math.min(1,a+.5)
-  box(-164,-204,328,408,ink,10)
-  c.globalAlpha=a
-  box(-156,-196,312,392,z===3?grad(-196,392,'#ffa209','#fff8bd','#ffb916'):color,6)
-  box(-146,-186,292,372,dark,4)
-  box(-138,-178,276,356,z===3?grad(-178,356,'#ffb916','#fff8bd','#ffa209'):color,3)
-  // ガラスのツヤ：斜めに走る光の帯＋上から下への反射グラデーション
-  c.save();c.beginPath();c.roundRect(-138,-178,276,356,3);c.clip()
-  let sg=c.createLinearGradient(-160,-190,170,190)
-  sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(.32,'rgba(255,255,255,.13)')
-  sg.addColorStop(.46,'rgba(255,255,255,.34)');sg.addColorStop(.58,'rgba(255,255,255,.13)')
-  sg.addColorStop(.72,'rgba(255,255,255,.20)');sg.addColorStop(1,'rgba(255,255,255,0)')
-  c.globalAlpha=1;c.fillStyle=sg;c.fillRect(-160,-200,330,400)
-  let vg=c.createLinearGradient(0,-178,0,178)
-  vg.addColorStop(0,'rgba(255,255,255,.20)');vg.addColorStop(.25,'rgba(255,255,255,0)');vg.addColorStop(1,'rgba(0,20,40,.14)')
-  c.fillStyle=vg;c.fillRect(-138,-178,276,356)
-  c.restore()
-  // 中央の肖像オーバルと左右の¥オーバル（絵柄は透けても判別できる濃さを保つ）
-  c.globalAlpha=da
-  oval(0,-52,52,66,dark);oval(0,-52,44,58,color)
-  label(z===3?'★':'¥',0,-51,44,dark)
-  for(let s of [-1,1]){
-   oval(s*102,-52,24,30,dark)
-   label('¥',s*102,-51,26,color)
-   oval(s*102,86,24,30,dark)
-   label('¥',s*102,87,26,color)
+ if(!glass)c.scale(.42,.42)
+ c.globalAlpha=glass?.24+.38*k:1
+ box(-165,-110,330,220,z===3?grad(-110,220,'#ffa209','#fff8bd','#ffb916'):color,6)
+ c.globalAlpha=glass?Math.min(1,.35+.6*k):1
+ c.strokeStyle=dark;c.lineWidth=5;c.strokeRect(-154,-99,308,198)
+ // 透かし窓と架空の肖像
+ oval(-86,0,41,51,'#ffffff78')
+ oval(80,0,47,61,dark);oval(80,0,41,55,color)
+ oval(80,-11,24,30,dark);oval(80,-6,19,24,color)
+ box(60,-29,31,10,dark)
+ for(const side of [-1,1])box(78+side*9,-10,5,6,dark)
+ box(72,4,17,4,dark)
+ oval(80,36,29,16,dark)
+ if(glass){
+  for(const side of [-1,1]){
+   for(const row of [-1,1])label(String(value),side*99,row*80,z===3?21:25,dark)
+   label('◆',0,side*80,21,dark)
   }
-  // 束の帯（額面表示）
-  box(-138,8,276,52,'#f7f2e4',3)
-  box(-138,8,276,7,dark);box(-138,53,276,7,dark)
-  label(name,0,35,34,ink)
-  // ガラスの縁の光（輪郭のリムライト＋上端と左端のハイライト）。重なった面の輪郭が1枚ずつ読めるように
-  c.globalAlpha=.6
-  c.strokeStyle='rgba(220,245,255,.85)';c.lineWidth=3
-  c.beginPath();c.roundRect(-156,-196,312,392,6);c.stroke()
-  line(-156,-196,156,-196,'rgba(255,255,255,.85)',5)
-  line(-156,-196,-156,196,'rgba(255,255,255,.5)',4)
-  // 立っている束の底面（厚み）
-  c.globalAlpha=da
-  box(-156,164,312,32,dark,4)
-  for(let i=171;i<192;i+=6)box(-152,i,304,2,color)
-  if(z===3)for(let s of [-1,1]){label('✦',s*148,-188,34,'white',3);label('✦',s*148,148,30,'white',3)}
+  label(name,-6,0,23,dark)
+  const shine=c.createLinearGradient(-160,-90,160,90)
+  ;[0,.08,.42,.06,.18,0].forEach((a,i)=>shine.addColorStop(i/5,'rgba(255,255,255,'+a+')'))
+  c.fillStyle=shine;c.fillRect(-164,-109,328,218)
+  c.strokeStyle='#dcf5ff';c.lineWidth=3
+  c.beginPath();c.roundRect(-165,-110,330,220,6);c.stroke()
+  line(-160,-110,160,-110,'white',5)
  }else{
-  // 破片パーティクル用の小さな紙幣フェイス
-  box(-62,-40,124,80,ink,5)
-  box(-57,-35,114,70,color,3);box(-52,-30,104,60,dark,2)
-  box(-47,-25,94,50,color,2)
-  oval(0,0,17,21,dark);label(z===3?'★':'¥',0,1,19,color)
-  for(let s of [-1,1])oval(s*36,0,9,12,dark)
+  for(const side of [-1,1])for(const row of [-1,1])box(side*100-31,row*79-7,62,14,dark)
  }
  c.restore()
 }
@@ -184,7 +159,7 @@ function draw(){
  drawCourse(run,pos,time)
  if(state==='ready'){
  box(0,0,450,215,grad(0,215,'#140721','#320d38','#33072800'))
- label('🏆 BEST  '+data.best+'束  '+yen(data.money),198,38,19,gold,4)
+ label('🏆 BEST  '+data.best+'枚  '+yen(data.money),198,38,17,gold,4)
  c.save();c.translate(225,131);c.rotate(-.055);c.transform(1,0,-.13,1,0,0)
  for(let [t,y,size,col] of [['札束ブチ抜き！',-34,43,gold],['爆走おじさん',24,62,'white']]){
  label(t,0,y+6,size,'#ac124c',17);label(t,0,y,size,col,11)
@@ -205,16 +180,16 @@ function draw(){
  }
  drawRooms(run,time)
  const zone=zones[run.faces[run.passed]?.zone]
- label(count+'束 ／ 全'+total+'束',225,87,34+flash*3,'white',8)
- label(yen(amount),225,148,52,gold,9)
- if(zone)label('1束 '+yen(zone.value),225,202,23,zone.color,6)
+ label(count+'枚 ／ 全'+total.toLocaleString('ja-JP')+'枚',225,87,29+flash*2,'white',8)
+ label(yen(amount),225,148,46,gold,9)
+ if(zone)label('1枚 '+yen(zone.value),225,202,23,zone.color,6)
  }
 }
 function finish(){
  state='done'
  const stats=publish(run,count,amount)
- $('#miss').textContent='ミス '+stats.missed+'束'
- const best=count>data.best||amount>data.money, result=stats.arrived?'キャバ嬢に到着！':'あと'+(total-run.passed)+'束！'
+ $('#miss').textContent='ミス '+stats.missed+'枚'
+ const best=count>data.best||amount>data.money, result=stats.arrived?'キャバ嬢に到着！':'あと'+(total-run.passed)+'枚！'
  const rank=rankFor(amount)
  data.money=Math.max(amount,data.money)
  data.best=Math.max(count,data.best)
@@ -224,9 +199,9 @@ function finish(){
  $('h1').textContent=result;$('strong').textContent=count
  $('#money').textContent=yen(amount)
  $('#rank').textContent=rank
- $('p').textContent=(best?'自己ベスト更新！':'自己ベスト')+' '+data.best+'束 ／ '+yen(data.money)
- $('#bars').innerHTML=records.map((v,i)=>'<div class="row">'+['2回前','1回前','今回'][i]+'<i><b style="width:'+(v||0)/total*100+'%"></b></i>'+(v??'—')+'束</div>').join('')
- let msg=document.title+'　1発で'+count+'束／全300束　'+yen(amount)+'　ミス'+stats.missed+'束　「'+rank+'」　'+result
+ $('p').textContent=(best?'自己ベスト更新！':'自己ベスト')+' '+data.best+'枚 ／ '+yen(data.money)
+ $('#bars').innerHTML=records.map((v,i)=>'<div class="row">'+['2回前','1回前','今回'][i]+'<i><b style="width:'+(v||0)/total*100+'%"></b></i>'+(v??'—')+'枚</div>').join('')
+ let msg=document.title+'　1発で'+count+'枚／全10,000枚　'+yen(amount)+'　ミス'+stats.missed+'枚　「'+rank+'」　'+result
  $('a').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(msg)
  $('textarea').hidden=true;$('#copy').textContent='結果をコピー'
  $('#copy').onclick=async()=>{
@@ -250,28 +225,25 @@ canvas.onpointerup=e=>{
  if(pointer!==e.pointerId)return
  canvas.onpointermove(e);pointer=null
  if(pull<.03){pull=0;return}
- run=createCourse()
- targetDistance=Math.round(total*pull);state='fly';beep(140)
+ run=createCourse(pull)
+ state='fly';beep(140)
 }
 canvas.onlostpointercapture=e=>{if(pointer===e.pointerId){pointer=null;pull=0}}
 function step(dt){
  if(state==='stop'){time+=dt;return}
  if(state!=='fly')return
  time+=dt
- pos=Math.min(targetDistance,time*speed)
- if(pos===total)pos+=Math.min(1,(time-total/speed)*3)
- advance(run,pos,(zone,index,x)=>{
- amount+=zones[zone].value
- breakSound(zone,index)
- count++;flash=1
- for(let j=0;j<6;j++)particles.push({zone,x:225+x*.5,y:490,v:(Math.random()-.5)*1300,w:-Math.random()*720,life:1})
- for(let j=0;j<7;j++)particles.push({shard:1,x:225+x*.5+(Math.random()-.5)*170,y:430+Math.random()*120,v:(Math.random()-.5)*1700,w:-Math.random()*900-100,life:1,s:7+Math.random()*13})
+ pos=advance(run,time,(zone,index,x)=>{
+  amount+=zones[zone].value
+  count++;flash=1
+  run.effect={zone,index,x}
  })
+ emitBreak(run,time,particles)
  flash=Math.max(0,flash-dt*9)
  particles=particles.filter(p=>{
  p.x+=dt*p.v;p.y+=dt*p.w;p.w+=dt*1400;p.life-=dt*1.8;return p.life>0
  })
- if(pos>=total+1||pos===targetDistance&&pos<total){
+ if(pos>=total+1||run.energy<=0&&run.passed<total){
  state='stop';setTimeout(finish,550)
  }
 }
