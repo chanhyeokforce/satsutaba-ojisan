@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>札束ブチ抜き！爆走おじさん</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:grid;place-items:center;height:100dvh;background:radial-gradient(ellipse,#391342,#0c0619 75%);color:white;font: bold 16px sans-serif}
+main{position:relative;width:min(100vw,56.25dvh);container-type:inline-size;box-shadow:0 0 70px #c229a633}
+canvas{display:block;width:100%;touch-action:none;cursor:grab}
+button,a{font:inherit;color:white;background:#251234;border:1px solid #a367af;border-radius:12px;cursor:pointer;padding:3cqw;text-decoration:none}
+#sound{position:absolute;top:2%;right:4%;padding:0;width:10%;aspect-ratio:1;border-radius:50%;font-size:5cqw}
+section{position:absolute;inset:0;background:#10051adb;display:grid;place-items:center;text-align:center;font-size:4cqw}
+[hidden]{display:none}article{width:90%;padding:5cqw;background:linear-gradient(#491550,#190e30);border:3px solid #ffce6c;border-radius:24px;box-shadow:0 0 32px #fe299a80}
+h1{font-size:6cqw;color:#ffda66;margin:0 0 4cqw}strong{font-size:15cqw;color:#ffda66}p{color:#ffacd9}
+.row{display:flex;align-items:center;gap:2cqw;margin:3cqw 0}i{flex:1;background:#100923;border-radius:8px;overflow:hidden}b{display:block;height:4cqw;background:#c486df}.row:last-child b{background:#ffca44}
+#retry{display:block;width:100%;background:linear-gradient(#ff548c,#db1165);font-size:5cqw;margin:5cqw 0 3cqw}footer{display:flex;gap:2cqw}footer>*{flex:1;font-size:3.5cqw}textarea{width:100%}
+</style>
+<main><canvas width="900" height="1600" aria-label="下に引いて離すと発射"></canvas><button id="sound" aria-label="効果音">🔊</button>
+<section hidden><article><h1></h1>1発で破った札束<div><strong></strong> 束 ／ 全100束</div><p></p><div id="bars"></div><button id="retry">もう一回</button><footer><a target="_blank" rel="noopener">Xでポスト</a><button id="copy">結果をコピー</button></footer><textarea hidden readonly></textarea></article></section></main>
+<script src="game.js"></script></html>
