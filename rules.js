@@ -50,6 +50,8 @@ const roomLength=350
 const random=(lo,hi)=>lo+(hi-lo)*Math.random()
 function createCourse(power){
  const faces=[]
+ const phase=random(0,2*Math.PI),period=random(3200,4400)
+ const wobble=random(0,2*Math.PI)
  for(const [zone,{end}] of zones.entries()){
   const limit=zone===3?end:end+Math.floor(random(-333,334))
   while(faces.length<limit){
@@ -60,50 +62,72 @@ function createCourse(power){
     r<.04?0:r<.17?1:2,
     r<.03?0:r<.08?1:r<.18?2:3
    ][zone]
-   faces.push({zone:valueIndex,phase:random(0,2*Math.PI),omega:random(4,8),amp:random(130,275)})
+   const i=faces.length
+   faces.push({zone:valueIndex,lane:158*Math.sin(phase+i*2*Math.PI/period),
+    phase:wobble+i*.006,room:null})
   }
  }
- const gates=[1800,4700,7200].map((at,low)=>({at,low,phase:random(0,2*Math.PI)}))
- // 発射ごとに対数正規分布から勢いの倍率を一度だけ引く。
- const normal=Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(random(0,2*Math.PI))
- const energy=2450*power**1.2*Math.exp(.55*normal)
- return {faces,gates,rooms:[],passed:0,slides:[],energy,last:0,next:interval(0,energy)}
+ const gates=[1800,4700,7200].map((at,low)=>({at,low}))
+ const energy=10550*power**1.2
+ return {faces,gates,rooms:[],choice:null,passed:0,slides:[],energy,last:0,next:interval(0,energy),
+  steer:0,steerTarget:0,clock:0}
 }
-const offset=(face,time)=>face.amp*Math.sin(face.phase+face.omega*time)
-const gateShift=(gate,time)=>95*Math.sin(gate.phase+time*6)
-function enterRoom(run,gate,time){
- const shift=gateShift(gate,time)
- const high=shift<0
+function offset(face,time){
+ const base=face.lane+14*Math.sin(face.phase+2*time)
+ if(!face.room)return base
+ const {weight,high,u}=face.room
+ // 両端で通常レーンに滑らかに接続する。
+ const inner=high
+  ? .72*face.lane+65*Math.sin(2*Math.PI*u+face.phase)+22*Math.sin(face.phase+4*time)
+  : .85*face.lane+6*Math.sin(face.phase+time)
+ return base+(inner-base)*weight
+}
+function chooseRoom(run,high){
+ const gate=run.choice
+ if(!gate)return
  const zone=gate.low+Number(high)
  run.rooms.push(zones[zone].value)
- run.entry={time,zone,shift,other:high?gate.low:gate.low+1}
- for(const face of run.faces.slice(gate.at,gate.at+roomLength)){
+ for(let j=0;j<roomLength;j++){
+  const face=run.faces[gate.at+j],u=j/roomLength
   face.zone=zone
-  face.amp=high?random(200,290):random(130,211)
-  face.omega=high?random(8,12):random(2,5)
+  face.room={high,u,weight:Math.sin(Math.PI*u)**2}
  }
+ run.choice=null
 }
-// フレームの途中で通過した面も、到達した瞬間の位置で判定する。
 function interval(index,energy){
- // 加速は最大毎秒1800枚。残り60ヒット分から通過間隔を二次的に延ばす。
- return 1/Math.min(1800,5+.74*index)+.035*Math.max(0,1-energy/60)**2
+ return 1/Math.min(1000,5+.74*index)+.035*Math.max(0,1-energy/60)**2
+}
+const clampSteer=x=>Math.max(-180,Math.min(180,x))
+function steerToTime(run,t){
+ const limit=275*(t-run.clock)
+ run.steer+=Math.max(-limit,Math.min(limit,run.steerTarget-run.steer))
+ run.clock=t
 }
 function advance(run,elapsed,hit){
+ if(run.choice)return run.passed
  while(run.passed<total && run.energy>0 && run.next<=elapsed){
   const index=run.passed++,face=run.faces[index],time=run.next
+  steerToTime(run,time)
   const x=offset(face,time)
-  if(Math.abs(x)<175){
-   run.energy--
+  if(Math.abs(x-run.steer)<=62){
+   run.energy-=1
    hit(face.zone,index,x)
-  }else if(time>elapsed-.24){
-   if(run.slides.length>=4)run.slides.shift()
-   run.slides.push({x,time,zone:face.zone})
+  }else{
+   run.energy-=4
+   if(time>elapsed-.24){
+    if(run.slides.length>=4)run.slides.shift()
+    run.slides.push({x,time,zone:face.zone})
+   }
   }
-  const gate=run.gates[run.rooms.length]
-  if(gate && gate.at===run.passed)enterRoom(run,gate,time)
   run.last=time
   run.next=time+interval(run.passed,run.energy)
+  const gate=run.gates[run.rooms.length]
+  if(run.energy>0 && gate?.at===run.passed){
+   run.choice=gate
+   return run.passed
+  }
  }
+ steerToTime(run,elapsed)
  if(run.passed===total)return total+Math.min(1,(elapsed-run.last)*3)
  if(run.energy<=0)return run.passed
  return run.passed+(elapsed-run.last)/(run.next-run.last)
@@ -145,24 +169,89 @@ function door(zone,x,k){
  box(-71,65,142,5,color)
  c.restore()
 }
-function drawRooms(run,time){
- const gate=run.gates[run.rooms.length]
- if(gate && gate.at-run.passed<900){
-  const k=1-.48*(gate.at-run.passed)/900
-  const center=225+gateShift(gate,time)*k
-  door(gate.low,center-92*k,k)
-  door(gate.low+1,center+92*k,k)
-  label('▼',225,244,23,gold,5)
+function nextCenter(r){
+ const face=r?.faces[r.passed]
+ return face?offset(face,r.clock):null
+}
+Object.defineProperty(window,'__ojisanLive',{get(){
+ const gate=run?.choice
+ return {state,passed:run?.passed??0,broken:count,amount,steer:run?.steer??0,
+  steerTarget:run?.steerTarget??0,nextFaceCenter:nextCenter(run),
+  choice:gate?{low:zones[gate.low].value,high:zones[gate.low+1].value}:null,
+  arrived:run?.passed===total}
+}})
+function drawFlight(){
+ if(state==='choice'){
+  box(0,0,450,800,'#10051ad9')
+  label('部屋をタップして選択',225,191,27,'white',5)
+  const low=run.choice.low
+  door(low,125,1)
+  door(low+1,325,1)
+  label('ゆるやか',125,450,20,zones[low].color)
+  label('激しく動く',325,450,20,zones[low+1].color)
+ }else if(state==='fly'){
+  // 透視縮小しない目印で判定位置と少し先の流れを示す。
+  const end=Math.min(total,run.gates[run.rooms.length]?.at??total)
+  for(let j=4;j>=0;j--){
+   const i=run.passed+j*50
+   if(i>=end)continue
+   const x=225+offset(run.faces[i],time)
+   if(j)oval(x,460-j*15,5-j*.6,5-j*.6,'#fff')
+   else label('▼',x,460,24,gold,5)
+  }
+  if(time<3)label('ドラッグで左右移動',225,695,21,'white',5)
  }
- const entry=run.entry
- if(!entry)return
- const age=time-entry.time
- if(age<.34){
-  const side=entry.other>entry.zone?1:-1
-  door(entry.other,225+entry.shift+side*(92+820*age),1+age)
+ label(yen(amount),225,103,44,gold,9)
+}
+function resumeRoom(high){
+ chooseRoom(run,high)
+ state='fly'
+ last=performance.now()
+}
+function pointX(e){
+ const rect=canvas.getBoundingClientRect()
+ return (e.clientX-rect.left)*450/rect.width
+}
+function bindControls(){
+ canvas.onpointerdown=e=>{
+  if(state==='choice'){
+   const x=pointX(e),rect=canvas.getBoundingClientRect()
+   const y=(e.clientY-rect.top)*800/rect.height
+   if(Math.abs(y-331)<=85&&Math.abs(x-(x<225?125:325))<=88)resumeRoom(x>225)
+   return
+  }
+  if(pointer!=null||!['ready','fly'].includes(state))return
+  canvas.setPointerCapture(pointer=e.pointerId)
+  if(state==='fly'){run.steerTarget=clampSteer(pointX(e)-225);return}
+  start=e.clientY
+  if(window.AudioContext){ac??=new AudioContext();ac.resume()}
  }
- if(age<.93){
-  box(62,238,326,48,ink,18)
-  label(zones[entry.zone].name+'の部屋に突入！',225,263,25,zones[entry.zone].color,3)
+ canvas.onpointermove=e=>{
+  if(state==='fly'&&(pointer===e.pointerId||e.pointerType==='mouse')){
+   run.steerTarget=clampSteer(pointX(e)-225)
+  }else if(state==='ready'&&pointer===e.pointerId){
+   pull=Math.min(1,Math.max(0,(e.clientY-start)*800/canvas.clientHeight/130))
+  }
  }
+ canvas.onpointerup=e=>{
+  if(pointer!==e.pointerId)return
+  if(state!=='ready'){pointer=null;return}
+  canvas.onpointermove(e);pointer=null
+  if(pull<.03){pull=0;return}
+  run=createCourse(pull)
+  state='fly';beep(140)
+ }
+ canvas.onlostpointercapture=e=>{
+  if(pointer===e.pointerId){pointer=null;if(state==='ready')pull=0}
+ }
+ window.addEventListener('keydown',e=>{
+  const dir=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0
+  if(state==='choice'&&(dir||['1','2'].includes(e.key))){
+   e.preventDefault()
+   if(!e.repeat)resumeRoom(dir===1||e.key==='2')
+  }else if(state==='fly'&&dir){
+   e.preventDefault()
+   run.steerTarget=clampSteer(run.steerTarget+dir*16)
+  }
+ })
 }

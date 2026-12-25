@@ -22,7 +22,7 @@ function grad(y,h,...colors){
  let g=c.createLinearGradient(0,y,0,y+h)
  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
 }
-let state='ready',pull=0,pos=0,count=0,flash=0,particles=[],pointer,start,ac,on=true
+let state='ready',pull=0,pos=0,count=0,particles=[],pointer,start,ac,on=true
 let amount=0,run=null,time=0
 const saveKey='ojisan300j'
 let data={best:0,money:0,last:[]}
@@ -113,7 +113,9 @@ function draw(){
  }
  c.restore();sling()
  }else{
+ c.save();c.translate(run.steer,0)
  man(550+Math.max(0,1-pos)*(40+pull*130),.82)
+ c.restore()
  for(let p of particles){
  c.save();c.translate(p.x,p.y);c.rotate(p.v*p.life*.012)
  if(p.shard){
@@ -125,11 +127,7 @@ function draw(){
  }else bill(0,0,.16*p.life,false,p.zone)
  c.restore()
  }
- drawRooms(run,time)
- const zone=zones[run.faces[run.passed]?.zone]
- label(count+'枚 ／ 全'+total.toLocaleString('ja-JP')+'枚',225,87,29+flash*2,'white',8)
- label(yen(amount),225,148,46,gold,9)
- if(zone)label('1枚 '+yen(zone.value),225,202,23,zone.color,6)
+ drawFlight()
  }
 }
 function finish(){
@@ -158,35 +156,25 @@ function finish(){
  $('section').hidden=false
 }
 $('#retry').onclick=()=>{
- $('section').hidden=true;state='ready';run=null;time=amount=pos=count=pull=flash=0;particles=[]
+ $('section').hidden=true;state='ready';run=null;pointer=null;time=amount=pos=count=pull=0;particles=[]
 }
-canvas.onpointerdown=e=>{
- if(state!=='ready'||pointer!=null)return
- canvas.setPointerCapture(pointer=e.pointerId);start=e.clientY
- if(window.AudioContext){ac??=new AudioContext();ac.resume()}
-}
-canvas.onpointermove=e=>{
- if(pointer===e.pointerId)pull=Math.min(1,Math.max(0,(e.clientY-start)*800/canvas.clientHeight/130))
-}
-canvas.onpointerup=e=>{
- if(pointer!==e.pointerId)return
- canvas.onpointermove(e);pointer=null
- if(pull<.03){pull=0;return}
- run=createCourse(pull)
- state='fly';beep(140)
-}
-canvas.onlostpointercapture=e=>{if(pointer===e.pointerId){pointer=null;pull=0}}
+bindControls()
 function step(dt){
  if(state==='stop'){time+=dt;return}
  if(state!=='fly')return
  time+=dt
  pos=advance(run,time,(zone,index,x)=>{
   amount+=zones[zone].value
-  count++;flash=1
+  count++
   run.effect={zone,index,x}
  })
+ if(run.choice){
+  dt-=time-run.clock
+  time=run.clock
+  state='choice'
+  pointer=null
+ }
  emitBreak(run,time,particles)
- flash=Math.max(0,flash-dt*9)
  particles=particles.filter(p=>{
  p.x+=dt*p.v;p.y+=dt*p.w;p.w+=dt*1400;p.life-=dt*1.8;return p.life>0
  })
@@ -196,7 +184,7 @@ function step(dt){
 }
 let last=0
 function frame(t){
- step(Math.min(.05,(t-last)/1000));last=t
+ step(Math.max(0,Math.min(.05,(t-last)/1000)));last=t
  if(state!=='done')draw()
  requestAnimationFrame(frame)
 }
