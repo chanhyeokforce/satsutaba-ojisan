@@ -10,9 +10,10 @@ button,a{font:inherit;color:white;background:#251234;border:1px solid #a367af;bo
 section{position:absolute;inset:0;background:#10051adb;display:grid;place-items:center;text-align:center;font-size:4cqw}
 [hidden]{display:none}article{width:90%;padding:5cqw;background:linear-gradient(#491550,#190e30);border:3px solid #ffce6c;border-radius:24px;box-shadow:0 0 32px #fe299a80}
 h1{font-size:6cqw;color:#ffda66;margin:0 0 4cqw}strong{font-size:15cqw;color:#ffda66}p{color:#ffacd9}
+#money{font-size:8cqw;color:#ffda66}#rank{margin-top:2cqw;padding:2cqw 0;background:#891754;border-radius:2cqw;font-size:5cqw}
 .row{display:flex;align-items:center;gap:2cqw;margin:3cqw 0}i{flex:1;background:#100923;border-radius:8px;overflow:hidden}b{display:block;height:4cqw;background:#c486df}.row:last-child b{background:#ffca44}
 #retry{display:block;width:100%;background:linear-gradient(#ff548c,#db1165);font-size:5cqw;margin:5cqw 0 3cqw}footer{display:flex;gap:2cqw}footer>*{flex:1;font-size:3.5cqw}textarea{width:100%}
 </style>
 <main><canvas width="900" height="1600" aria-label="下に引いて離すと発射"></canvas><button id="sound" aria-label="効果音">🔊</button>
-<section hidden><article><h1></h1>1発で破った札束<div><strong></strong> 束 ／ 全100束</div><p></p><div id="bars"></div><button id="retry">もう一回</button><footer><a target="_blank" rel="noopener">Xでポスト</a><button id="copy">結果をコピー</button></footer><textarea hidden readonly></textarea></article></section></main>
-<script src="game.js"></script></html>
+<section hidden><article><h1></h1>1発で破った札束<div><strong></strong> 束 ／ 全300束</div><div id="money"></div><div id="rank"></div><p></p><div id="bars"></div><button id="retry">もう一回</button><footer><a target="_blank" rel="noopener">Xでポスト</a><button id="copy">結果をコピー</button></footer><textarea hidden readonly></textarea></article></section></main>
+<script src="../rules.js"></script><script src="game.js"></script></html>
