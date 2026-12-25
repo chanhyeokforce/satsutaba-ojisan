@@ -53,11 +53,11 @@ function lady(){
 function bill(x,y,k,stack,z){
  const billImg=bills[z]
  if(!billImg.naturalWidth)return
- let w=238*k,h=w*billImg.naturalHeight/billImg.naturalWidth
+ let w=350*k,h=w*billImg.naturalHeight/billImg.naturalWidth
  c.drawImage(billImg,x-w/2,y-h/2,w,h)
 }
 function man(y,k){
- let w=190*k,h=w*741/760
+ let w=118*k,h=w*1807/579
  c.drawImage(manImg,225-w/2,y-h/2,w,h)
 }
 function sling(){
@@ -87,7 +87,7 @@ function draw(){
  c.lineCap='round';corridor();lady()
  for(let j=Math.min(count+12,total-1);j>=count;j--){
  let k=1/(1+(j-pos)*.58)
- bill(225,287+137*k,k,true,zoneAt(j))
+ bill(225,287+6*k,k,true,zoneAt(j))
  }
  if(state==='ready'){
  box(0,0,450,215,grad(0,215,'#140721','#320d38','#33072800'))

@@ -77,38 +77,61 @@ function bill(x,y,k,stack,z){
  const dark=['#235987','#703480','#237158','#991a39'][z]
  c.save();c.translate(x,y);c.scale(k,k)
  if(stack){
-  box(-107,-42,214,103,ink,9)
-  box(-103,32,206,25,color,4)
-  for(let i=37;i<56;i+=5)box(-101,i,202,2,dark)
- }
- box(-103,-38,206,76,color,4);box(-98,-33,196,66,dark,3)
- box(-94,-29,188,58,z===3?grad(-29,58,'#ffa209','#fff8bd','#ffb916'):color,3)
- for(let s of [-1,1]){
-  oval(s*71,0,18,22,dark)
-  if(stack)label(z===3?'★':'¥',s*71,1,26,color)
- }
- if(stack){
-  box(-44,-38,88,95,dark)
-  label(name,0,0,25,color)
-  if(z===3)for(let s of [-1,1])label('✦',s*95,-34,32,'white',3)
+  // ガラス抜きのガラス板と同じく、廊下を塞ぐ「面」として正面を向いて立つ札束の壁
+  box(-164,-204,328,408,ink,10)
+  box(-156,-196,312,392,z===3?grad(-196,392,'#ffa209','#fff8bd','#ffb916'):color,6)
+  box(-146,-186,292,372,dark,4)
+  box(-138,-178,276,356,z===3?grad(-178,356,'#ffb916','#fff8bd','#ffa209'):color,3)
+  // 中央の肖像オーバルと左右の¥オーバル（紙幣の「顔」）
+  oval(0,-52,52,66,dark);oval(0,-52,44,58,color)
+  label(z===3?'★':'¥',0,-51,44,dark)
+  for(let s of [-1,1]){
+   oval(s*102,-52,24,30,dark)
+   label('¥',s*102,-51,26,color)
+   oval(s*102,86,24,30,dark)
+   label('¥',s*102,87,26,color)
+  }
+  // 束の帯（額面表示）
+  box(-138,8,276,52,'#f7f2e4',3)
+  box(-138,8,276,7,dark);box(-138,53,276,7,dark)
+  label(name,0,35,34,ink)
+  // 立っている束の底面（厚み）
+  box(-156,164,312,32,dark,4)
+  for(let i=171;i<192;i+=6)box(-152,i,304,2,color)
+  if(z===3)for(let s of [-1,1]){label('✦',s*148,-188,34,'white',3);label('✦',s*148,148,30,'white',3)}
+ }else{
+  // 破片パーティクル用の小さな紙幣フェイス
+  box(-62,-40,124,80,ink,5)
+  box(-57,-35,114,70,color,3);box(-52,-30,104,60,dark,2)
+  box(-47,-25,94,50,color,2)
+  oval(0,0,17,21,dark);label(z===3?'★':'¥',0,1,19,color)
+  for(let s of [-1,1])oval(s*36,0,9,12,dark)
  }
  c.restore()
 }
 function man(y,k){
+ // 後ろ姿専用：顔は描かず、後頭部（髪）・耳・スーツの背中を見せる。頭は常に画面の奥（上）を向く
  c.save();c.translate(225,y);c.scale(k,k);c.lineCap='round'
+ const fly=state==='fly'
  for(let s of [-1,1]){
- line(s*13,30,s*19,60,ink,19);oval(s*19,61,12,8,'#100d1c')
- line(s*29,6,s*53,state==='fly'?-36:26,'#14142b',21)
- oval(s*54,state==='fly'?-42:31,10,11,'#ffad77')
+  // 脚はカメラ側（下）へ流れる
+  line(s*13,28,s*(fly?23:19),58,ink,19);oval(s*(fly?23:19),59,12,8,'#100d1c')
+  // 腕：飛行中は頭の先（奥）へ真っ直ぐ伸ばす／待機中は下へ
+  line(s*30,2,s*(fly?43:50),fly?-50:34,'#14142b',21)
+  oval(s*(fly?44:51),fly?-57:40,10,11,'#ffad77')
  }
- oval(0,18,43,36,ink);oval(0,16,39,33,'#384365')
- line(0,4,0,44,'#1f2443',2)
- box(-23,-9,46,13,'white',4)
- for(let s of [-1,1])oval(s*38,-24,10,13,'#ffad77')
- oval(0,-31,44,38,ink);oval(0,-34,40,32,grad(-66,60,'#ffdfac','#ff925e'))
- oval(-12,-53,11,5,'#fff1c7')
- oval(0,-19,40,21,'#20192c');oval(0,-33,29,16,'#ffaf78')
- line(-6,-66,3,-75,ink,4);line(3,-75,11,-73,ink,4)
+ // スーツの背中（中央の縫い目つき）
+ oval(0,16,45,37,ink);oval(0,14,41,34,'#2e3857')
+ line(0,-8,0,46,'#1b2138',3)
+ // 首とワイシャツの襟（後ろから）
+ box(-9,-12,18,12,'#ffad77',3)
+ box(-16,-14,32,11,'white',3);box(-5,-14,10,14,'#dfe6f2',2)
+ // 耳（横に張り出す）
+ for(let s of [-1,1])oval(s*39,-32,9,13,'#ffad77')
+ // 後頭部：髪で覆い、顔の要素は一切描かない
+ oval(0,-36,43,38,ink);oval(0,-38,39,34,grad(-74,62,'#7a6752','#3a2b20'))
+ oval(0,-56,21,11,'#8d7962')
+ oval(0,-24,30,12,'#54432f')
  c.restore()
 }
 function sling(){
@@ -138,7 +161,7 @@ function draw(){
  c.lineCap='round';corridor();lady()
  for(let j=Math.min(count+12,total-1);j>=count;j--){
  let k=1/(1+(j-pos)*.58)
- bill(225,287+137*k,k,true,zoneAt(j))
+ bill(225,287+6*k,k,true,zoneAt(j))
  }
  if(state==='ready'){
  box(0,0,450,215,grad(0,215,'#140721','#320d38','#33072800'))
