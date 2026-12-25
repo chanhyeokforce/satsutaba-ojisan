@@ -20,8 +20,8 @@ function grad(y,h,...colors){
  let g=c.createLinearGradient(0,y,0,y+h)
  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g
 }
-let state='ready',pull=0,pos=0,targetCount=0,count=0,flash=0,particles=[],pointer,start,ac,on=true
-let amount=0
+let state='ready',pull=0,pos=0,targetDistance=0,count=0,flash=0,particles=[],pointer,start,ac,on=true
+let amount=0,run=null,time=0
 const saveKey='ojisan300'
 let data={best:0,money:0,last:[]}
 try{data=JSON.parse(localStorage.getItem(saveKey))||data}catch{}
@@ -181,10 +181,7 @@ function sling(){
 }
 function draw(){
  c.lineCap='round';corridor();lady()
- for(let j=Math.min(count+12,total-1);j>=count;j--){
- let k=1/(1+(j-pos)*.58)
- bill(225,287+6*k,k,true,zoneAt(j))
- }
+ drawCourse(run,pos,time)
  if(state==='ready'){
  box(0,0,450,215,grad(0,215,'#140721','#320d38','#33072800'))
  label('🏆 BEST  '+data.best+'束  '+yen(data.money),198,38,19,gold,4)
@@ -206,15 +203,18 @@ function draw(){
  }else bill(0,0,.16*p.life,false,p.zone)
  c.restore()
  }
- const zone=zones[zoneAt(Math.min(count,total-1))]
+ drawRooms(run,time)
+ const zone=zones[run.faces[run.passed]?.zone]
  label(count+'束 ／ 全'+total+'束',225,87,34+flash*3,'white',8)
  label(yen(amount),225,148,52,gold,9)
- label('1束 '+yen(zone.value),225,202,23,zone.color,6)
+ if(zone)label('1束 '+yen(zone.value),225,202,23,zone.color,6)
  }
 }
 function finish(){
  state='done'
- const best=count>data.best, result=count===total?'キャバ嬢に到着！':'あと'+(total-count)+'束！'
+ const stats=publish(run,count,amount)
+ $('#miss').textContent='ミス '+stats.missed+'束'
+ const best=count>data.best||amount>data.money, result=stats.arrived?'キャバ嬢に到着！':'あと'+(total-run.passed)+'束！'
  const rank=rankFor(amount)
  data.money=Math.max(amount,data.money)
  data.best=Math.max(count,data.best)
@@ -226,7 +226,7 @@ function finish(){
  $('#rank').textContent=rank
  $('p').textContent=(best?'自己ベスト更新！':'自己ベスト')+' '+data.best+'束 ／ '+yen(data.money)
  $('#bars').innerHTML=records.map((v,i)=>'<div class="row">'+['2回前','1回前','今回'][i]+'<i><b style="width:'+(v||0)/total*100+'%"></b></i>'+(v??'—')+'束</div>').join('')
- let msg=document.title+'　1発で'+count+'束／全300束　'+yen(amount)+'　「'+rank+'」　'+result
+ let msg=document.title+'　1発で'+count+'束／全300束　'+yen(amount)+'　ミス'+stats.missed+'束　「'+rank+'」　'+result
  $('a').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(msg)
  $('textarea').hidden=true;$('#copy').textContent='結果をコピー'
  $('#copy').onclick=async()=>{
@@ -236,7 +236,7 @@ function finish(){
  $('section').hidden=false
 }
 $('#retry').onclick=()=>{
- $('section').hidden=true;state='ready';amount=pos=count=pull=flash=0;particles=[]
+ $('section').hidden=true;state='ready';run=null;time=amount=pos=count=pull=flash=0;particles=[]
 }
 canvas.onpointerdown=e=>{
  if(state!=='ready'||pointer!=null)return
@@ -250,26 +250,28 @@ canvas.onpointerup=e=>{
  if(pointer!==e.pointerId)return
  canvas.onpointermove(e);pointer=null
  if(pull<.03){pull=0;return}
- targetCount=Math.round(total*pull);state='fly';beep(140)
+ run=createCourse()
+ targetDistance=Math.round(total*pull);state='fly';beep(140)
 }
 canvas.onlostpointercapture=e=>{if(pointer===e.pointerId){pointer=null;pull=0}}
 function step(dt){
+ if(state==='stop'){time+=dt;return}
  if(state!=='fly')return
- // 残りの破壊力にかかわらず最低速度を保ち、最後の接近だけ減速する
- pos=count===total?Math.min(total+1,pos+dt*3):Math.min(targetCount,pos+dt*Math.max(25,(targetCount-count)*.19))
- while(pos>=count+1&&count<targetCount){
- const zone=zoneAt(count)
+ time+=dt
+ pos=Math.min(targetDistance,time*speed)
+ if(pos===total)pos+=Math.min(1,(time-total/speed)*3)
+ advance(run,pos,(zone,index,x)=>{
  amount+=zones[zone].value
- breakSound(zone,count)
+ breakSound(zone,index)
  count++;flash=1
- for(let j=0;j<6;j++)particles.push({zone,x:225,y:490,v:(Math.random()-.5)*1300,w:-Math.random()*720,life:1})
- for(let j=0;j<7;j++)particles.push({shard:1,x:225+(Math.random()-.5)*170,y:430+Math.random()*120,v:(Math.random()-.5)*1700,w:-Math.random()*900-100,life:1,s:7+Math.random()*13})
- }
+ for(let j=0;j<6;j++)particles.push({zone,x:225+x*.5,y:490,v:(Math.random()-.5)*1300,w:-Math.random()*720,life:1})
+ for(let j=0;j<7;j++)particles.push({shard:1,x:225+x*.5+(Math.random()-.5)*170,y:430+Math.random()*120,v:(Math.random()-.5)*1700,w:-Math.random()*900-100,life:1,s:7+Math.random()*13})
+ })
  flash=Math.max(0,flash-dt*9)
  particles=particles.filter(p=>{
  p.x+=dt*p.v;p.y+=dt*p.w;p.w+=dt*1400;p.life-=dt*1.8;return p.life>0
  })
- if(pos>=total+1||count===targetCount&&count<total){
+ if(pos>=total+1||pos===targetDistance&&pos<total){
  state='stop';setTimeout(finish,550)
  }
 }
